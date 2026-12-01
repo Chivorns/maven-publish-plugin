@@ -16,8 +16,22 @@ def loadPropertiesFromFiles() {
         }
     }
 
+    // Resolve the signing key file relative to the root project directory.
+    // This avoids using relative paths such as ../../ and ensures that
+    // all modules reference the same signing key file.
+    def secretKeyRingFile = p.getProperty('signing.secretKeyRingFile')
+
+    if (secretKeyRingFile?.trim()) {
+        p.setProperty(
+                'signing.secretKeyRingFile',
+                project.rootProject.file(secretKeyRingFile).absolutePath
+        )
+    }
+
     // Store properties in project.ext for global access
-    p.each { name, value -> ext[name] = value }
+    p.each { name, value ->
+        project.ext[name] = value
+    }
 }
 
 // Helper method to fetch required properties
@@ -64,15 +78,15 @@ if (project == rootProject) {
     }
 }
 
-// register the tasks base on Android library or Java/Kotlin library
+// Register the tasks based on Android library or Java/Kotlin library
 if (project.plugins.findPlugin("com.android.library")) {
     // Register the Android sources JAR task only if the project is an Android library
     tasks.register('androidSourcesJar', Jar) {
-       // archiveClassifier.set('sources')
+        // archiveClassifier.set('sources')
         from android.sourceSets.main.java.srcDirs
     }
 } else if (project.plugins.findPlugin("java") || project.plugins.findPlugin("java-library")) {
-    // Task to generate sources JAR only if the java plugin is applied
+    // Task to generate sources JAR only if the Java plugin is applied
     tasks.register('sourcesJar', Jar) {
         archiveClassifier.set('sources')
         from sourceSets.main.allSource
@@ -110,7 +124,7 @@ afterEvaluate {
                         artifact tasks.named('androidSourcesJar').get()
                     } else {
                         from components.java
-                        // Add sources and javadoc JARs
+                        // Add sources and Javadoc JARs
                         artifact tasks.named('sourcesJar').get()
                         artifact tasks.named('javadocJar').get()
                     }
